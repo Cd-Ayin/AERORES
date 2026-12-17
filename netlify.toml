@@ -1,4 +1,4 @@
-[[build]
+[build]
   base = "dashboard"
   command = "npm install && npm run build"
   publish = "dist"
