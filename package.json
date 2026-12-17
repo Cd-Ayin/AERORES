@@ -1,0 +1,22 @@
+{
+  "name": "aeropulse-edu-prototype",
+  "private": true,
+  "workspaces": [
+    "server",
+    "classroom",
+    "dashboard"
+  ],
+  "scripts": {
+    "dev": "concurrently -n SERVER,CLASSROOM,DASHBOARD -c green,blue,magenta \"npm run dev -w server\" \"npm run dev -w classroom\" \"npm run dev -w dashboard\"",
+    "dev:server": "npm run dev -w server",
+    "dev:classroom": "npm run dev -w classroom",
+    "dev:dashboard": "npm run dev -w dashboard",
+    "build": "npm run build:classroom && npm run build:dashboard",
+    "build:classroom": "npm run build -w classroom",
+    "build:dashboard": "npm run build -w dashboard",
+    "start": "npm run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
