@@ -1,12 +1,25 @@
 # AeroPulse EDU — Simulation Prototype
 
+## Live Demo
+
+| App | Link |
+| --- | --- |
+| Classroom simulation | [aeroresclass.netlify.app](https://aeroresclass.netlify.app) |
+| Facility dashboard | [aeroresdashboard.netlify.app](https://aeroresdashboard.netlify.app) |
+
+Open both at the same time. They receive the same simulated telemetry stream from a shared server.
+
+---
+
 A browser-based digital-twin concept with two separate frontends and one shared simulation server.
 
 ## Applications
 
-- **Classroom:** `http://localhost:5173` — full-screen isometric 3D classroom with empty desks, no student characters, visible blue airflow particles, and a compact draggable control panel.
-- **Facility dashboard:** `http://localhost:5174` — school facility monitoring interface.
-- **Simulation API / Socket.IO:** `http://localhost:3001` — shared simulated telemetry and control endpoint.
+| App | Local URL | Description |
+| --- | --- | --- |
+| Classroom | `http://localhost:5173` | Full-screen isometric 3D classroom with empty desks, no student characters, visible blue airflow particles, and a compact draggable control panel. |
+| Facility dashboard | `http://localhost:5174` | School facility monitoring interface. |
+| Simulation API / Socket.IO | `http://localhost:3001` | Shared simulated telemetry and control endpoint. |
 
 ## Requirements
 
@@ -42,20 +55,33 @@ npm run dev:dashboard
 - Trigger full-class, smog, break, and dirty-filter scenarios.
 - Pan and zoom the isometric scene with the pointer/trackpad or mouse wheel.
 
+## Online deployment
+
+The project is deployed as three separate services:
+
+| Service | Host | Base directory | Publish directory |
+| --- | --- | --- | --- |
+| Classroom | Netlify | `classroom` | `dist` |
+| Facility dashboard | Netlify | `dashboard` | `dist` |
+| Simulation server (Socket.IO) | Render | `server` | n/a |
+
+Each Netlify site has its own `netlify.toml` inside its folder (`classroom/netlify.toml` and `dashboard/netlify.toml`).
+
+Environment variables:
+
+- **Netlify (both sites):** set `VITE_API_URL` to the Render service URL.
+- **Render:** set `ALLOWED_ORIGINS` to both Netlify site origins, separated by commas:
+  `https://aeroresclass.netlify.app,https://aeroresdashboard.netlify.app`
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the full step-by-step guide.
+
 ## Important prototype note
 
 All readings, airflow, filter loading, and controller outputs are simulated. They are not connected to physical sensors or a certified AeroPulse device. The 3D classroom and hardware are conceptual visual models, not manufacturing CAD or validated CFD.
 
+## Changelog
 
-## Version 3 visual update
-
-- Neutral light-gray canvas and cleaner white control surfaces.
-- Compact control panel with essential readings and fewer secondary metrics.
-- Removed the large forecast block from the classroom view to reduce clutter.
-- Retained the separate facility dashboard and shared simulation server.
-
-
-## Version 4 classroom scene refresh
+### Version 4: classroom scene refresh
 
 - Rebuilt the classroom as a simpler, brighter isometric cutaway scene.
 - Removed all student and teacher characters.
@@ -64,12 +90,9 @@ All readings, airflow, filter loading, and controller outputs are simulated. The
 - Reworked blue airflow particles so they stream through the room and respond to simulated fan output.
 - Occupancy remains a simulation input only; no people are rendered in the scene.
 
+### Version 3: visual update
 
-## Online deployment
-
-See [DEPLOYMENT.md](DEPLOYMENT.md). The Netlify site serves the classroom at `/` and the facility dashboard at `/dashboard/`. The Socket.IO simulation server runs separately on Render. Set `VITE_API_URL` in Netlify to the Render service URL and set `ALLOWED_ORIGINS` in Render to the Netlify site origin.
-
-
-## Deploy online
-
-See `DEPLOYMENT.md` for the Netlify + Render deployment steps. The classroom is served at `/`, the dashboard at `/dashboard/`, and both use the shared Render Socket.IO simulation server.
+- Neutral light-gray canvas and cleaner white control surfaces.
+- Compact control panel with essential readings and fewer secondary metrics.
+- Removed the large forecast block from the classroom view to reduce clutter.
+- Retained the separate facility dashboard and shared simulation server.
