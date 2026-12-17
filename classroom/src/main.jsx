@@ -66,7 +66,7 @@ function AeroPulse({ position, fan, cutaway, onSelect }) {
     <mesh position={[0,-.56,.02]}><boxGeometry args={[1.53,.13,.7]}/><meshStandardMaterial color="#cbd4d0"/></mesh>
     {Array.from({length:5},(_,i)=><mesh key={i} position={[0,-.56+i*.018,.39]}><boxGeometry args={[1.38,.009,.025]}/><meshStandardMaterial color="#778681"/></mesh>)}
     <mesh position={[-.91,.03,-.06]} rotation={[0,0,-.18]} castShadow><boxGeometry args={[.28,.52,.54]}/><meshStandardMaterial color="#dce2de"/></mesh>
-    <Html position={[0,.79,.02]} center distanceFactor={9} style={{pointerEvents:'none'}}><div className="unit-tag">AEROPULSE EDU</div></Html>
+    <Html position={[0,.79,.02]} center style={{pointerEvents:'none'}}><div className="unit-tag">AEROPULSE EDU</div></Html>
   </group>;
 }
 
