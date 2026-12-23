@@ -6,7 +6,7 @@ import { io } from 'socket.io-client';
 import { Activity, Wind, LoaderCircle, SlidersHorizontal, Play, Pause, RotateCcw, ChevronDown, ChevronUp, X, Monitor, Cloud, Settings2, Users, Thermometer, Droplets, Fan, Eye, Layers, Move, Maximize2 } from 'lucide-react';
 import './style.css';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const API = (import.meta.env.VITE_API_URL || 'https://aeropulse-simulation-api.onrender.com').replace(/\/+$/, '');
 const SHIRTS = ['#537d91', '#ad7480', '#719477', '#c38c55', '#777fb0'];
 
 function Desk({ position, index }) {
@@ -153,6 +153,7 @@ function Metric({ icon:Icon, label, value, unit, warning }) { return <div classN
 function App(){
   const [s,setS]=useState(null);
   const [connected,setConnected]=useState(false);
+  const [connectionError,setConnectionError]=useState('');
   const [panelOpen,setPanelOpen]=useState(true);
   const [machineOverride,setMachineOverride]=useState(null);
   const [pmOutdoorDraft,setPmOutdoorDraft]=useState(null);
@@ -171,9 +172,10 @@ function App(){
   const drag=useRef(null);
 
   useEffect(()=>{
-    const socket=io(API);
-    socket.on('connect',()=>setConnected(true));
+    const socket=io(API,{reconnection:true,reconnectionAttempts:Infinity,reconnectionDelay:1000,reconnectionDelayMax:10000,timeout:20000});
+    socket.on('connect',()=>{setConnected(true);setConnectionError('');});
     socket.on('disconnect',()=>setConnected(false));
+    socket.on('connect_error',error=>{setConnected(false);setConnectionError(error?.message||'Connection failed');});
     socket.on('telemetry',next=>{ fanRef.current=next.fan ?? 40; setS(next); });
     return()=>{ socket.disconnect(); if(pulseTimerRef.current)clearTimeout(pulseTimerRef.current); if(calculationTimerRef.current)clearTimeout(calculationTimerRef.current); };
   },[]);
@@ -247,7 +249,8 @@ function App(){
   if(!s)return <div className="loading-screen">
     <div className="loading-mark"><Wind/></div>
     <b>AEROPULSE EDU</b>
-    <span>กำลังเชื่อมต่อระบบจำลอง...</span>
+    <span>{connectionError ? "เซิร์ฟเวอร์ยังไม่ตอบสนอง กำลังลองเชื่อมต่อใหม่อัตโนมัติ..." : "กำลังเชื่อมต่อระบบจำลอง..."}</span>
+    {connectionError && <small style={{marginTop:8,opacity:.7}}>ตรวจสอบการตั้งค่า API และสถานะเซิร์ฟเวอร์</small>}
   </div>;
 
   const pmValue=Number(s.pmIndoor||0);
