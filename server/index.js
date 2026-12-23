@@ -28,8 +28,11 @@ function tick(){
     const filterFactor=clamp(state.filterLife/100,0.55,1);
     const targetFan=state.mode==='MANUAL'?state.manualFan:state.mode==='SCHEDULE'?(state.activity==='break'?95:state.activity==='lecture'?52:70):null;
     const rise=state.co2;
+    // Accelerated demo clock: show occupancy and ventilation effects within a classroom session.
+    // This is an educational simulation, not a real-time calibrated indoor-air model.
+    const co2Dt=dt*8;
     const rate=(generation*1000/168) - ((state.airflow/3600)/168)*(state.co2-outdoor)*0.9;
-    state.co2=clamp(state.co2+rate*dt, outdoor, 5000);
+    state.co2=clamp(state.co2+rate*co2Dt, outdoor, 5000);
     state.dco2=(state.co2-rise)/dt*60;
     state.occupancyEstimate=clamp(Math.round(Math.max(0,state.dco2)/8),0,31);
     state.predictedCo2=clamp(state.co2+state.dco2*5/60, outdoor,5000);
