@@ -266,6 +266,8 @@ function App(){
       <p>ห้องเรียนตัวอย่าง · ข้อมูลจากการจำลอง</p>
     </div>
 
+    {!panelOpen && (pendingCount>0 || modePending || controlError) && <div className="control-progress global-control-progress" role="status" aria-live="polite">{controlError ? <span>{controlError}</span> : <><LoaderCircle size={15} className="control-spinner"/><span>{modePending?"กำลังเปลี่ยนโหมดและคำนวณค่าใหม่...":"กำลังอัปเดตค่าจำลองและสถิติ..."}</span></>}</div>}
+
     <nav className="mode-switcher" aria-label="เลือกโหมดการจำลอง">
       <button disabled={modePending} className={!machineEnabled?'active':''} onClick={()=>changeMode(false)}>
         <span className="mode-number">1</span>
