@@ -6,7 +6,11 @@ import { Server } from 'socket.io';
 const allowedOrigins = new Set([
   ...(process.env.ALLOWED_ORIGINS || '').split(',').map(v => v.trim()).filter(Boolean),
   'https://aerores-classroom.onrender.com',
-  'https://aerores-dashboard.onrender.com'
+  'https://aerores-dashboard.onrender.com',
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174'
 ]);
 const corsOptions = { origin: (origin, callback) => { if (!origin || allowedOrigins.has('*') || allowedOrigins.has(origin)) return callback(null, true); callback(new Error('Origin not allowed by AeroPulse API')); } };
 const app = express(); app.use(cors(corsOptions)); app.use(express.json());
