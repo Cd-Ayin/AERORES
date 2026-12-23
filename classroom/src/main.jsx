@@ -6,7 +6,7 @@ import { io } from 'socket.io-client';
 import { Activity, Wind, LoaderCircle, SlidersHorizontal, Play, Pause, RotateCcw, ChevronDown, ChevronUp, X, Monitor, Cloud, Settings2, Users, Thermometer, Droplets, Fan, Eye, Layers, Move, Maximize2 } from 'lucide-react';
 import './style.css';
 
-const API = (import.meta.env.VITE_API_URL || 'https://aeropulse-simulation-api.onrender.com').replace(/\/+$/, '');
+const API = (import.meta.env.VITE_API_URL || 'https://aerores.onrender.com').replace(/\/+$/, '');
 const SHIRTS = ['#537d91', '#ad7480', '#719477', '#c38c55', '#777fb0'];
 
 function Desk({ position, index }) {
