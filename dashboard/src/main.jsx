@@ -4,7 +4,7 @@ import{io}from'socket.io-client';
 import{Wind,Activity,Building2,RefreshCw,Wifi,AlertTriangle,CheckCircle2,ChevronRight}from'lucide-react';
 import'./style.css';
 
-const API=import.meta.env.VITE_API_URL||'https://aerores.onrender.com';
+const API='https://aerores.onrender.com';
 function App(){
  const[s,setS]=useState(null),[connected,setConnected]=useState(false),[error,setError]=useState(''),[tab,setTab]=useState('overview');
  useEffect(()=>{const socket=io(API,{reconnection:true,reconnectionAttempts:Infinity,reconnectionDelay:1000,reconnectionDelayMax:10000,timeout:20000});socket.on('connect',()=>{setConnected(true);setError('')});socket.on('disconnect',()=>setConnected(false));socket.on('connect_error',e=>{setConnected(false);setError(e?.message||'เชื่อมต่อไม่สำเร็จ')});socket.on('telemetry',setS);return()=>socket.disconnect()},[]);
