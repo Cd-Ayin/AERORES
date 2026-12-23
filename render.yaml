@@ -2,6 +2,7 @@ services:
   - type: web
     name: AERORES
     runtime: node
+    branch: main
     rootDir: server
     buildCommand: npm install
     startCommand: npm start
