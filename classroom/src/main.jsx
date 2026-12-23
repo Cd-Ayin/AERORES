@@ -158,6 +158,7 @@ function App(){
   const [machineOverride,setMachineOverride]=useState(null);
   const [pmOutdoorDraft,setPmOutdoorDraft]=useState(null);
   const [studentsDraft,setStudentsDraft]=useState(null);
+  const [freshAirDraft,setFreshAirDraft]=useState(null);
   const [pendingCount,setPendingCount]=useState(0);
   const [calculationActive,setCalculationActive]=useState(false);
   const [modePending,setModePending]=useState(false);
@@ -245,6 +246,7 @@ function App(){
   useEffect(()=>{if(machineOverride!==null && !!s?.machineEnabled===machineOverride)setMachineOverride(null);},[machineOverride,s?.machineEnabled]);
   useEffect(()=>{if(pmOutdoorDraft!==null && Number(s?.pmOutdoor)===pmOutdoorDraft)setPmOutdoorDraft(null);},[s?.pmOutdoor,pmOutdoorDraft]);
   useEffect(()=>{if(studentsDraft!==null && Number(s?.students)===studentsDraft)setStudentsDraft(null);},[s?.students,studentsDraft]);
+  useEffect(()=>{if(freshAirDraft!==null && Number(s?.manualFreshAir)===freshAirDraft)setFreshAirDraft(null);},[s?.manualFreshAir,freshAirDraft]);
 
   if(!s)return <div className="loading-screen">
     <div className="loading-mark"><Wind/></div>
@@ -256,6 +258,8 @@ function App(){
   const pmValue=Number(s.pmIndoor||0);
   const co2Value=Math.round(s.co2||0);
   const pmStatus=pmValue<=15?'ระดับฝุ่นต่ำ':pmValue<=35?'ระดับฝุ่นปานกลาง':'ระดับฝุ่นสูง';
+  const co2Band=co2Value>=2000?'VERY_HIGH':co2Value>=1500?'HIGH':co2Value>=1000?'ELEVATED':'GOOD';
+  const co2Message=co2Band==='VERY_HIGH'?'การระบายอากาศต่ำมาก ควรเพิ่มอากาศใหม่และตรวจสอบระบบระบายอากาศ':co2Band==='HIGH'?'การระบายอากาศค่อนข้างต่ำ อาจสัมพันธ์กับความง่วงและสมาธิลดลง':co2Band==='ELEVATED'?'เริ่มมีสัญญาณว่าอากาศใหม่ไม่เพียงพอ ควรเพิ่มการระบายอากาศ':'ระดับ CO₂ อยู่ในช่วงเฝ้าติดตามได้ ควรตรวจสอบต่อเนื่อง';
 
   return <main className="simulation-app thai-simulation">
     <div className="full-scene">
@@ -310,6 +314,14 @@ function App(){
           <label className="range-label"><span>จำนวนนักเรียน</span><b>{studentsDraft ?? s.students} คน</b></label>
           <input aria-label="จำนวนนักเรียน" type="range" min="0" max="30" step="1" value={studentsDraft ?? s.students} onChange={e=>{const value=Number(e.target.value);setStudentsDraft(value);queueControl('students',value);}} onPointerUp={e=>flushControl('students',Number(e.currentTarget.value))} onKeyUp={e=>flushControl('students',Number(e.currentTarget.value))} onBlur={e=>{if(studentsDraft!==null)flushControl('students',Number(e.currentTarget.value));}}/>
           <div className="range-ends"><span>0 คน</span><span>30 คน</span></div>
+          <div className="section-label ventilation-heading">การระบายอากาศใหม่ (ตัวลด CO₂)</div>
+          <div className="vent-mode-row">
+            <button type="button" className={s.mode==='AUTO'?'selected':''} onClick={()=>{setFreshAirDraft(null);send({mode:'AUTO'});}}>อัตโนมัติ</button>
+            <button type="button" className={s.mode==='MANUAL'?'selected':''} onClick={()=>{send({mode:'MANUAL'});}}>ปรับเอง</button>
+          </div>
+          <label className="range-label"><span>ปริมาณอากาศใหม่</span><b>{Math.round(s.freshAirPercent ?? 65)}%</b></label>
+          <input aria-label="ปริมาณอากาศใหม่" type="range" min="0" max="100" step="1" value={freshAirDraft ?? (s.mode==='MANUAL'?s.manualFreshAir:s.freshAirPercent)} disabled={s.mode!=='MANUAL'} onChange={e=>setFreshAirDraft(Number(e.target.value))} onPointerUp={e=>{const value=Number(e.currentTarget.value);setFreshAirDraft(value);send({mode:'MANUAL',manualFreshAir:value});}} onKeyUp={e=>{const value=Number(e.currentTarget.value);setFreshAirDraft(value);send({mode:'MANUAL',manualFreshAir:value});}}/>
+          <div className="range-ends"><span>อากาศใหม่น้อย</span><span>อากาศใหม่มาก</span></div>
         </section>
 
         <section className="float-section">
@@ -320,10 +332,11 @@ function App(){
               <strong>{pmValue.toFixed(1)} <em>µg/m³</em></strong>
               <span>{pmStatus}</span>
             </div>
-            <div className="thai-reading">
+            <div className={"thai-reading co2-reading "+(co2Band!=='GOOD'?'co2-'+co2Band.toLowerCase():'')}>
               <small>คาร์บอนไดออกไซด์ (CO₂)</small>
               <strong>{co2Value.toLocaleString('th-TH')} <em>ppm</em></strong>
-              <span>เปลี่ยนแปลงตามจำนวนนักเรียนและการระบายอากาศ</span>
+              <span>{co2Message}</span>
+              <span className="co2-footnote">เกณฑ์นี้ใช้บ่งชี้การระบายอากาศ ไม่ใช่เส้นแบ่งอันตรายหรือการวินิจฉัยผลการเรียน</span>
             </div>
           </div>
         </section>
