@@ -99,7 +99,7 @@ const ClassroomScene = React.memo(function ClassroomScene({ machineEnabled, fanR
     x: -2.35 + (i % 5) * 1.12,
     z: -.75 + Math.floor(i / 5) * 1.05
   })), []);
-  return <Canvas shadows dpr={[1, 1.25]} orthographic camera={{ position: [10, 10, 12], zoom: 65, near: .1, far: 100 }} gl={{ antialias: true, alpha: false }}>
+  return <Canvas dpr={[1, 1.15]} orthographic camera={{ position: [10, 10, 12], zoom: 65, near: .1, far: 100 }} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}>
     <color attach="background" args={['#f5f6f7']}/>
     <ambientLight intensity={1.25}/>
     <hemisphereLight args={['#ffffff', '#d8dce0', .65]}/>
@@ -142,7 +142,7 @@ const ClassroomScene = React.memo(function ClassroomScene({ machineEnabled, fanR
         {machineEnabled && <AeroPulse position={[-3.86,1.7,-.75]} fanRef={fanRef} cutaway={false} onSelect={()=>{}}/>}
         <AirParticles fanRef={fanRef} visible={machineEnabled}/>
       </group>
-      <ContactShadows position={[0,-.105,0]} opacity={.2} scale={14} blur={2.5} far={5}/>
+
     </Suspense>
     <OrbitControls makeDefault target={[0,1,0]} enableRotate={false} enablePan={true} minZoom={45} maxZoom={85}/>
   </Canvas>;
@@ -213,17 +213,18 @@ function App(){
     send({[key]:value});
   };
 
+  const machineEnabled=machineOverride===null?!!s?.machineEnabled:machineOverride;
+  useEffect(()=>{if(machineOverride!==null && !!s?.machineEnabled===machineOverride)setMachineOverride(null);},[machineOverride,s?.machineEnabled]);
+  useEffect(()=>{if(pmOutdoorDraft!==null && Number(s?.pmOutdoor)===pmOutdoorDraft)setPmOutdoorDraft(null);},[s?.pmOutdoor,pmOutdoorDraft]);
+  useEffect(()=>{if(studentsDraft!==null && Number(s?.students)===studentsDraft)setStudentsDraft(null);},[s?.students,studentsDraft]);
+
   if(!s)return <div className="loading-screen">
     <div className="loading-mark"><Wind/></div>
     <b>AEROPULSE EDU</b>
     <span>กำลังเชื่อมต่อระบบจำลอง...</span>
   </div>;
 
-  const machineEnabled=machineOverride===null?!!s.machineEnabled:machineOverride;
-  if(machineOverride!==null && machineOverride===!!s.machineEnabled) setMachineOverride(null);
   const pmValue=Number(s.pmIndoor||0);
-  useEffect(()=>{if(pmOutdoorDraft!==null && Number(s.pmOutdoor)===pmOutdoorDraft)setPmOutdoorDraft(null);},[s.pmOutdoor,pmOutdoorDraft]);
-  useEffect(()=>{if(studentsDraft!==null && Number(s.students)===studentsDraft)setStudentsDraft(null);},[s.students,studentsDraft]);
   const co2Value=Math.round(s.co2||0);
   const pmStatus=pmValue<=15?'ระดับฝุ่นต่ำ':pmValue<=35?'ระดับฝุ่นปานกลาง':'ระดับฝุ่นสูง';
 
