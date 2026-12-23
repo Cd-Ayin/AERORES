@@ -37,9 +37,9 @@ function WindowBay({ position, width=1.55, height=1.5 }) {
   </group>;
 }
 
-function AeroPulse({ position, fan, cutaway, onSelect }) {
+function AeroPulse({ position, fanRef, cutaway, onSelect }) {
   const rotor = useRef();
-  useFrame((_,dt)=>{ if(rotor.current) rotor.current.rotation.z -= dt*(1+fan/16); });
+  useFrame((_,dt)=>{ const fan=fanRef.current ?? 40; if(rotor.current) rotor.current.rotation.z -= dt*(1+fan/16); });
   return <group position={position} rotation={[0,Math.PI/2,0]} onClick={onSelect}>
     {/* anti-theft clamp frame and white enclosure */}
     <mesh position={[0,-.13,-.25]} castShadow><boxGeometry args={[1.82,.12,.56]}/><meshStandardMaterial color="#667673" metalness={.6} roughness={.35}/></mesh>
@@ -70,10 +70,11 @@ function AeroPulse({ position, fan, cutaway, onSelect }) {
   </group>;
 }
 
-function AirParticles({ fan, visible }) {
+function AirParticles({ fanRef, visible }) {
   const refs = useRef([]);
   const count = 42;
   useFrame((state, dt) => {
+    const fan=fanRef.current ?? 40;
     const speed = .18 + (Math.max(0, Math.min(100, fan)) / 100) * .9;
     refs.current.forEach((mesh, i) => {
       if (!mesh) return;
@@ -93,13 +94,12 @@ function AirParticles({ fan, visible }) {
   </group>;
 }
 
-function ClassroomScene({ telemetry, machineEnabled }) {
+const ClassroomScene = React.memo(function ClassroomScene({ machineEnabled, fanRef }) {
   const deskPositions = useMemo(() => Array.from({ length: 20 }, (_, i) => ({
     x: -2.35 + (i % 5) * 1.12,
     z: -.75 + Math.floor(i / 5) * 1.05
   })), []);
-  const fan = telemetry?.fan ?? 40;
-  return <Canvas shadows dpr={[1, 1.5]} orthographic camera={{ position: [10, 10, 12], zoom: 65, near: .1, far: 100 }} gl={{ antialias: true, alpha: false }}>
+  return <Canvas dpr={[1, 1.15]} orthographic camera={{ position: [10, 10, 12], zoom: 65, near: .1, far: 100 }} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}>
     <color attach="background" args={['#f5f6f7']}/>
     <ambientLight intensity={1.25}/>
     <hemisphereLight args={['#ffffff', '#d8dce0', .65]}/>
@@ -139,14 +139,14 @@ function ClassroomScene({ telemetry, machineEnabled }) {
         </group>
         {deskPositions.map((p,i)=><Desk key={i} position={[p.x,0,p.z]} index={i}/>)}
         {/* AeroPulse mounted at the window */}
-        {machineEnabled && <AeroPulse position={[-3.86,1.7,-.75]} fan={fan} cutaway={false} onSelect={()=>{}}/>}
-        <AirParticles fan={fan} visible={machineEnabled}/>
+        {machineEnabled && <AeroPulse position={[-3.86,1.7,-.75]} fanRef={fanRef} cutaway={false} onSelect={()=>{}}/>}
+        <AirParticles fanRef={fanRef} visible={machineEnabled}/>
       </group>
-      <ContactShadows position={[0,-.105,0]} opacity={.2} scale={14} blur={2.5} far={5}/>
+
     </Suspense>
     <OrbitControls makeDefault target={[0,1,0]} enableRotate={false} enablePan={true} minZoom={45} maxZoom={85}/>
   </Canvas>;
-}
+});
 
 function Metric({ icon:Icon, label, value, unit, warning }) { return <div className="float-metric"><div className="metric-icon"><Icon size={14}/></div><div><small>{label}</small><strong className={warning?'warning':''}>{value}<em>{unit}</em></strong></div></div>; }
 
@@ -154,6 +154,11 @@ function App(){
   const [s,setS]=useState(null);
   const [connected,setConnected]=useState(false);
   const [panelOpen,setPanelOpen]=useState(true);
+  const [machineOverride,setMachineOverride]=useState(null);
+  const [pmOutdoorDraft,setPmOutdoorDraft]=useState(null);
+  const [studentsDraft,setStudentsDraft]=useState(null);
+  const fanRef=useRef(40);
+  const debounceRef=useRef({});
   const [panelPos,setPanelPos]=useState({x:0,y:0});
   const drag=useRef(null);
 
@@ -161,8 +166,8 @@ function App(){
     const socket=io(API);
     socket.on('connect',()=>setConnected(true));
     socket.on('disconnect',()=>setConnected(false));
-    socket.on('telemetry',setS);
-    return()=>socket.disconnect();
+    socket.on('telemetry',next=>{ fanRef.current=next.fan ?? 40; setS(next); });
+    return()=>{ socket.disconnect(); Object.values(debounceRef.current).forEach(clearTimeout); };
   },[]);
 
   useEffect(()=>{
@@ -190,8 +195,28 @@ function App(){
         body:JSON.stringify(body)
       });
       if(!response.ok)throw new Error('Control update failed');
-    }catch(e){console.error('Control update failed',e);}
+      return true;
+    }catch(e){console.error('Control update failed',e);return false;}
   };
+
+  const queueControl=(key,value)=>{
+    if(debounceRef.current[key]) clearTimeout(debounceRef.current[key]);
+    debounceRef.current[key]=setTimeout(()=>{
+      delete debounceRef.current[key];
+      send({[key]:value});
+    },100);
+  };
+
+  const flushControl=(key,value)=>{
+    if(debounceRef.current[key]) clearTimeout(debounceRef.current[key]);
+    delete debounceRef.current[key];
+    send({[key]:value});
+  };
+
+  const machineEnabled=machineOverride===null?!!s?.machineEnabled:machineOverride;
+  useEffect(()=>{if(machineOverride!==null && !!s?.machineEnabled===machineOverride)setMachineOverride(null);},[machineOverride,s?.machineEnabled]);
+  useEffect(()=>{if(pmOutdoorDraft!==null && Number(s?.pmOutdoor)===pmOutdoorDraft)setPmOutdoorDraft(null);},[s?.pmOutdoor,pmOutdoorDraft]);
+  useEffect(()=>{if(studentsDraft!==null && Number(s?.students)===studentsDraft)setStudentsDraft(null);},[s?.students,studentsDraft]);
 
   if(!s)return <div className="loading-screen">
     <div className="loading-mark"><Wind/></div>
@@ -199,14 +224,13 @@ function App(){
     <span>กำลังเชื่อมต่อระบบจำลอง...</span>
   </div>;
 
-  const machineEnabled=!!s.machineEnabled;
   const pmValue=Number(s.pmIndoor||0);
   const co2Value=Math.round(s.co2||0);
   const pmStatus=pmValue<=15?'ระดับฝุ่นต่ำ':pmValue<=35?'ระดับฝุ่นปานกลาง':'ระดับฝุ่นสูง';
 
   return <main className="simulation-app thai-simulation">
     <div className="full-scene">
-      <ClassroomScene telemetry={s} machineEnabled={machineEnabled}/>
+      <ClassroomScene machineEnabled={machineEnabled} fanRef={fanRef}/>
     </div>
 
     <header className="top-left-overlay">
@@ -222,11 +246,11 @@ function App(){
     </div>
 
     <nav className="mode-switcher" aria-label="เลือกโหมดการจำลอง">
-      <button className={!machineEnabled?'active':''} onClick={()=>send({machineEnabled:false})}>
+      <button className={!machineEnabled?'active':''} onClick={()=>{setMachineOverride(false);send({machineEnabled:false}).then(ok=>{if(!ok)setMachineOverride(null);});}}>
         <span className="mode-number">1</span>
         <span><b>ไม่มีเครื่อง</b><small>สภาพอากาศพื้นฐาน</small></span>
       </button>
-      <button className={machineEnabled?'active':''} onClick={()=>send({machineEnabled:true})}>
+      <button className={machineEnabled?'active':''} onClick={()=>{setMachineOverride(true);send({machineEnabled:true}).then(ok=>{if(!ok)setMachineOverride(null);});}}>
         <span className="mode-number">2</span>
         <span><b>มีเครื่อง AeroPulse</b><small>เปิดการทำงานของเครื่อง</small></span>
       </button>
@@ -249,10 +273,10 @@ function App(){
       <div className="float-body">
         <section className="float-section controls-section">
           <div className="section-label">ปรับสภาพแวดล้อม</div>
-          <label className="range-label"><span>PM2.5 ภายนอก</span><b>{Math.round(s.pmOutdoor)} µg/m³</b></label>
-          <input aria-label="PM2.5 ภายนอก" type="range" min="0" max="250" step="1" value={s.pmOutdoor} onChange={e=>send({pmOutdoor:Number(e.target.value)})}/>
-          <label className="range-label"><span>จำนวนนักเรียน</span><b>{s.students} คน</b></label>
-          <input aria-label="จำนวนนักเรียน" type="range" min="0" max="30" step="1" value={s.students} onChange={e=>send({students:Number(e.target.value)})}/>
+          <label className="range-label"><span>PM2.5 ภายนอก</span><b>{Math.round(pmOutdoorDraft ?? s.pmOutdoor)} µg/m³</b></label>
+          <input aria-label="PM2.5 ภายนอก" type="range" min="0" max="250" step="1" value={pmOutdoorDraft ?? s.pmOutdoor} onChange={e=>{const value=Number(e.target.value);setPmOutdoorDraft(value);queueControl('pmOutdoor',value);}} onPointerUp={e=>flushControl('pmOutdoor',Number(e.currentTarget.value))} onKeyUp={e=>flushControl('pmOutdoor',Number(e.currentTarget.value))} onBlur={e=>{if(pmOutdoorDraft!==null)flushControl('pmOutdoor',Number(e.currentTarget.value));}}/>
+          <label className="range-label"><span>จำนวนนักเรียน</span><b>{studentsDraft ?? s.students} คน</b></label>
+          <input aria-label="จำนวนนักเรียน" type="range" min="0" max="30" step="1" value={studentsDraft ?? s.students} onChange={e=>{const value=Number(e.target.value);setStudentsDraft(value);queueControl('students',value);}} onPointerUp={e=>flushControl('students',Number(e.currentTarget.value))} onKeyUp={e=>flushControl('students',Number(e.currentTarget.value))} onBlur={e=>{if(studentsDraft!==null)flushControl('students',Number(e.currentTarget.value));}}/>
           <div className="range-ends"><span>0 คน</span><span>30 คน</span></div>
         </section>
 
