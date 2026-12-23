@@ -6,7 +6,7 @@ import { io } from 'socket.io-client';
 import { Activity, Wind, LoaderCircle, SlidersHorizontal, Play, Pause, RotateCcw, ChevronDown, ChevronUp, X, Monitor, Cloud, Settings2, Users, Thermometer, Droplets, Fan, Eye, Layers, Move, Maximize2 } from 'lucide-react';
 import './style.css';
 
-const API = 'https://aerores.onrender.com';
+const API = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:3001' : 'https://aerores.onrender.com');
 const SHIRTS = ['#537d91', '#ad7480', '#719477', '#c38c55', '#777fb0'];
 
 function Desk({ position, index }) {
