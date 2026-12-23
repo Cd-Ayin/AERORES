@@ -82,3 +82,56 @@ html,body,#root,.simulation-app,.full-scene{background:#f3f5f6!important}
 .float-section{border-color:#edf0f2!important}
 .float-foot{color:#829099!important}
 @media(max-width:600px){.floating-controls{max-height:56dvh!important}}
+
+
+/* Thai-first classroom demonstration interface */
+.thai-simulation{font-family:'Noto Sans Thai',Manrope,Arial,sans-serif}
+.thai-simulation .top-left-overlay small{font-family:'Noto Sans Thai',Arial,sans-serif;font-size:9px;letter-spacing:0}
+.thai-simulation .connection-pill{font-family:'Noto Sans Thai',Arial,sans-serif;font-size:9px;letter-spacing:0}
+.thai-simulation .room-title-overlay h1{font-family:'Noto Sans Thai',Arial,sans-serif;font-size:27px;letter-spacing:0}
+.thai-simulation .room-title-overlay p{font-family:'Noto Sans Thai',Arial,sans-serif;font-size:12px}
+.mode-switcher{position:absolute;z-index:7;top:22px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:5px;border:1px solid #e2e7ea;border-radius:13px;background:rgba(255,255,255,.97);box-shadow:0 6px 22px rgba(35,49,58,.1);backdrop-filter:blur(12px)}
+.mode-switcher button{display:flex;align-items:center;gap:9px;min-width:160px;padding:9px 13px;border:0;border-radius:9px;background:transparent;color:#536873;text-align:left;cursor:pointer;font-family:'Noto Sans Thai',Arial,sans-serif}
+.mode-switcher button.active{background:#405b68;color:#fff}
+.mode-switcher button b,.mode-switcher button small{display:block}
+.mode-switcher button b{font-size:12px;font-weight:700}
+.mode-switcher button small{margin-top:2px;font-size:9px;opacity:.72}
+.mode-number{width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:#edf2f4;color:#496d7c;font:600 11px Manrope;flex:none}
+.mode-switcher button.active .mode-number{background:#ffffff26;color:#fff}
+.thai-controls{font-family:'Noto Sans Thai',Manrope,Arial,sans-serif}
+.thai-controls .float-title b{font-family:'Noto Sans Thai',Arial,sans-serif;font-size:13px;letter-spacing:0}
+.thai-controls .float-title small{font-family:'Noto Sans Thai',Arial,sans-serif;font-size:9px;letter-spacing:0}
+.thai-controls .section-label,.thai-controls .range-label{font-family:'Noto Sans Thai',Arial,sans-serif;font-size:11px;letter-spacing:0}
+.thai-controls .range-label{margin:14px 0 5px}
+.thai-controls .range-label b{font-family:'Noto Sans Thai',Arial,sans-serif;font-size:12px}
+.thai-controls input[type=range]{width:100%;accent-color:#5b96aa;cursor:pointer}
+.range-ends{display:flex;justify-content:space-between;color:#91a0a7;font-size:9px;margin-top:-2px}
+.thai-readings{display:grid;gap:8px}
+.thai-reading{padding:12px;border:1px solid #e7ecef;border-radius:9px;background:#f8fafb}
+.thai-reading small,.thai-reading span{display:block;color:#74858d;font-size:10px}
+.thai-reading strong{display:block;margin:5px 0;color:#304650;font:600 23px Manrope}
+.thai-reading strong em{font:normal 10px Manrope;color:#829099}
+.thai-reading span{font-size:9px;line-height:1.5}
+.pm-reading strong{color:#3f8298}
+.machine-state{display:flex;align-items:center;gap:9px;padding:11px;margin-top:12px;border:1px solid #e5ecef;border-radius:9px;background:#f6f9fa}
+.machine-state-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;background:#eaf1f4;color:#527f90}
+.machine-state b,.machine-state small{display:block}
+.machine-state b{font-size:11px;color:#3b5662}
+.machine-state small{margin-top:3px;font-size:9px;color:#829099}
+.state-dot{width:8px;height:8px;margin-left:auto;border-radius:50%;background:#c4cdd1}
+.state-dot.on{background:#3aa77e;box-shadow:0 0 0 4px #3aa77e20}
+.thai-controls .float-foot{font-family:'Noto Sans Thai',Arial,sans-serif;font-size:9px;letter-spacing:0;color:#829099}
+.thai-reopen{font-family:'Noto Sans Thai',Arial,sans-serif;font-size:11px;letter-spacing:0}
+@media(max-width:850px){.mode-switcher{top:84px;left:12px;right:auto;transform:none}.mode-switcher button{min-width:140px;padding:8px}.thai-controls{top:155px!important}}
+@media(max-width:600px){
+  .mode-switcher{top:70px;left:10px;right:10px;justify-content:stretch}
+  .mode-switcher button{min-width:0;flex:1;padding:7px 8px;gap:6px}
+  .mode-switcher button b{font-size:10px}
+  .mode-switcher button small{font-size:8px}
+  .mode-number{width:22px;height:22px}
+  .thai-simulation .top-left-overlay{max-width:calc(100% - 20px)}
+  .thai-simulation .connection-pill{display:none}
+  .thai-simulation .room-title-overlay{top:112px}
+  .thai-simulation .room-title-overlay h1{font-size:21px}
+  .thai-controls{top:auto!important;bottom:65px!important;max-height:57dvh!important}
+}
