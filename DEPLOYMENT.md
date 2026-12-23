@@ -7,7 +7,7 @@ This package deploys the two frontends together on Netlify and the shared Socket
 1. Push this project to a GitHub repository.
 2. In Render, choose **New → Blueprint** and select the repository. Render reads `render.yaml`.
 3. The Render Blueprint now sets `ALLOWED_ORIGINS` to both published Netlify domains. If your Netlify domains differ, update this value in Render to include both exact origins, separated by commas (no trailing slashes).
-4. Deploy and copy the service URL, e.g. `https://aeropulse-simulation-api.onrender.com`.
+4. Deploy and copy the service URL, e.g. `https://aerores.onrender.com`.
 5. Check `https://YOUR-RENDER-SERVICE.onrender.com/api/health`. It should return JSON with `ok: true`.
 
 ## 2. Deploy both websites to Netlify
@@ -15,7 +15,7 @@ This package deploys the two frontends together on Netlify and the shared Socket
 1. In Netlify, choose **Add new site → Import an existing project** and connect the same GitHub repository.
 2. Keep the base directory blank (repository root). `netlify.toml` supplies the build command and publish directory.
 3. Add this environment variable in Site configuration → Environment variables:
-   - `VITE_API_URL` = `https://aeropulse-simulation-api.onrender.com` (also set in `netlify.toml`; if Render assigned a different hostname, replace it in both Netlify sites and redeploy).
+   - `VITE_API_URL` = `https://aerores.onrender.com` (also set in `netlify.toml`; if Render assigned a different hostname, replace it in both Netlify sites and redeploy).
 4. Trigger a deploy.
 
 ## 3. Website addresses
