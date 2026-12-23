@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, OrbitControls, Html } from '@react-three/drei';
 import { io } from 'socket.io-client';
-import { Activity, Wind, SlidersHorizontal, Play, Pause, RotateCcw, ChevronDown, ChevronUp, X, Monitor, Cloud, Settings2, Users, Thermometer, Droplets, Fan, Eye, Layers, Move, Maximize2 } from 'lucide-react';
+import { Activity, Wind, LoaderCircle, SlidersHorizontal, Play, Pause, RotateCcw, ChevronDown, ChevronUp, X, Monitor, Cloud, Settings2, Users, Thermometer, Droplets, Fan, Eye, Layers, Move, Maximize2 } from 'lucide-react';
 import './style.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3001';
@@ -157,6 +157,14 @@ function App(){
   const [machineOverride,setMachineOverride]=useState(null);
   const [pmOutdoorDraft,setPmOutdoorDraft]=useState(null);
   const [studentsDraft,setStudentsDraft]=useState(null);
+  const [pendingCount,setPendingCount]=useState(0);
+  const [calculationActive,setCalculationActive]=useState(false);
+  const [modePending,setModePending]=useState(false);
+  const modePendingRef=useRef(false);
+  const [controlError,setControlError]=useState('');
+  const [statsPulse,setStatsPulse]=useState(false);
+  const pulseTimerRef=useRef(null);
+  const calculationTimerRef=useRef(null);
   const fanRef=useRef(40);
   const debounceRef=useRef({});
   const [panelPos,setPanelPos]=useState({x:0,y:0});
@@ -167,7 +175,7 @@ function App(){
     socket.on('connect',()=>setConnected(true));
     socket.on('disconnect',()=>setConnected(false));
     socket.on('telemetry',next=>{ fanRef.current=next.fan ?? 40; setS(next); });
-    return()=>{ socket.disconnect(); Object.values(debounceRef.current).forEach(clearTimeout); };
+    return()=>{ socket.disconnect(); if(pulseTimerRef.current)clearTimeout(pulseTimerRef.current); if(calculationTimerRef.current)clearTimeout(calculationTimerRef.current); };
   },[]);
 
   useEffect(()=>{
@@ -188,27 +196,45 @@ function App(){
   },[]);
 
   const send=async body=>{
+    setPendingCount(count=>count+1);
+    setControlError('');
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),25000);
     try{
-      const response=await fetch(API+'/api/control',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(body)
-      });
-      if(!response.ok)throw new Error('Control update failed');
+      const response=await fetch(API+'/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
+      if(!response.ok)throw new Error('server rejected update');
+      const next=await response.json();
+      setCalculationActive(true);
+      if(calculationTimerRef.current)clearTimeout(calculationTimerRef.current);
+      calculationTimerRef.current=setTimeout(()=>setCalculationActive(false),2600);
+      setS(current=>current?({...current,...Object.fromEntries(Object.keys(body).filter(key=>key in next).map(key=>[key,next[key]]))}):next);
+      setStatsPulse(true);
+      if(pulseTimerRef.current)clearTimeout(pulseTimerRef.current);
+      pulseTimerRef.current=setTimeout(()=>setStatsPulse(false),1100);
       return true;
-    }catch(e){console.error('Control update failed',e);return false;}
+    }catch(e){
+      console.error('Control update failed',e);
+      setControlError(e.name==='AbortError'?'เซิร์ฟเวอร์ใช้เวลานานเกินไป กรุณาลองอีกครั้ง':'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง');
+      return false;
+    }finally{clearTimeout(timeout);setPendingCount(count=>Math.max(0,count-1));}
+  };
+
+  const changeMode=async enabled=>{
+    if(modePendingRef.current)return;
+    modePendingRef.current=true;
+    setModePending(true);
+    setMachineOverride(enabled);
+    try{await send({machineEnabled:enabled});}
+    finally{setMachineOverride(null);modePendingRef.current=false;setModePending(false);}
   };
 
   const queueControl=(key,value)=>{
-    if(debounceRef.current[key]) clearTimeout(debounceRef.current[key]);
-    debounceRef.current[key]=setTimeout(()=>{
-      delete debounceRef.current[key];
-      send({[key]:value});
-    },100);
+    // Keep slider movement local while dragging; send one committed value on release.
+    debounceRef.current[key]=value;
   };
 
   const flushControl=(key,value)=>{
-    if(debounceRef.current[key]) clearTimeout(debounceRef.current[key]);
+    if(debounceRef.current[key]===undefined)return;
     delete debounceRef.current[key];
     send({[key]:value});
   };
@@ -245,12 +271,14 @@ function App(){
       <p>ห้องเรียนตัวอย่าง · ข้อมูลจากการจำลอง</p>
     </div>
 
+    {!panelOpen && (pendingCount>0 || calculationActive || modePending || controlError) && <div className="control-progress global-control-progress" role="status" aria-live="polite">{controlError ? <span>{controlError}</span> : <><LoaderCircle size={15} className="control-spinner"/><span>{modePending?"กำลังเปลี่ยนโหมดและคำนวณค่าใหม่...":calculationActive?"กำลังคำนวณผลลัพธ์จากค่าที่ปรับ...":"กำลังอัปเดตค่าจำลองและสถิติ..."}</span></>}</div>}
+
     <nav className="mode-switcher" aria-label="เลือกโหมดการจำลอง">
-      <button className={!machineEnabled?'active':''} onClick={()=>{setMachineOverride(false);send({machineEnabled:false}).then(ok=>{if(!ok)setMachineOverride(null);});}}>
+      <button disabled={modePending} className={!machineEnabled?'active':''} onClick={()=>changeMode(false)}>
         <span className="mode-number">1</span>
         <span><b>ไม่มีเครื่อง</b><small>สภาพอากาศพื้นฐาน</small></span>
       </button>
-      <button className={machineEnabled?'active':''} onClick={()=>{setMachineOverride(true);send({machineEnabled:true}).then(ok=>{if(!ok)setMachineOverride(null);});}}>
+      <button disabled={modePending} className={machineEnabled?'active':''} onClick={()=>changeMode(true)}>
         <span className="mode-number">2</span>
         <span><b>มีเครื่อง AeroPulse</b><small>เปิดการทำงานของเครื่อง</small></span>
       </button>
@@ -270,6 +298,7 @@ function App(){
         </div>
       </div>
 
+      {(pendingCount>0 || calculationActive || modePending || controlError) && <div className={"control-progress "+(controlError?"has-error":"")} role="status" aria-live="polite">{controlError ? <><b>อัปเดตไม่สำเร็จ</b><span>{controlError}</span></> : <><LoaderCircle size={15} className="control-spinner"/><span>{modePending?"กำลังเปลี่ยนโหมดและคำนวณค่าใหม่...":"กำลังอัปเดตค่าจำลองและสถิติ..."}</span></>}</div>}
       <div className="float-body">
         <section className="float-section controls-section">
           <div className="section-label">ปรับสภาพแวดล้อม</div>
@@ -283,7 +312,7 @@ function App(){
         <section className="float-section">
           <div className="section-label">คุณภาพอากาศภายในห้อง</div>
           <div className="thai-readings">
-            <div className="thai-reading pm-reading">
+            <div className={"thai-reading pm-reading "+(statsPulse?"reading-updated":"")}>
               <small>PM2.5 ภายในห้อง</small>
               <strong>{pmValue.toFixed(1)} <em>µg/m³</em></strong>
               <span>{pmStatus}</span>
@@ -302,7 +331,7 @@ function App(){
           <span className={machineEnabled?'state-dot on':'state-dot'}></span>
         </section>
 
-        <div className="float-foot">ข้อมูลจำลอง · ไม่ใช่ค่าจากเซนเซอร์จริง</div>
+        <div className="float-foot">ข้อมูลจำลอง · ไม่ใช่ค่าจากเซนเซอร์จริง · ผลลัพธ์จะค่อย ๆ เปลี่ยนตามแบบจำลอง</div>
       </div>
     </aside> : <button className="reopen-controls thai-reopen" onClick={()=>setPanelOpen(true)}>
       <SlidersHorizontal size={15}/> แสดงแผงควบคุม
