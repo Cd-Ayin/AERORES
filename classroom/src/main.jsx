@@ -158,11 +158,13 @@ function App(){
   const [pmOutdoorDraft,setPmOutdoorDraft]=useState(null);
   const [studentsDraft,setStudentsDraft]=useState(null);
   const [pendingCount,setPendingCount]=useState(0);
+  const [calculationActive,setCalculationActive]=useState(false);
   const [modePending,setModePending]=useState(false);
   const modePendingRef=useRef(false);
   const [controlError,setControlError]=useState('');
   const [statsPulse,setStatsPulse]=useState(false);
   const pulseTimerRef=useRef(null);
+  const calculationTimerRef=useRef(null);
   const fanRef=useRef(40);
   const debounceRef=useRef({});
   const [panelPos,setPanelPos]=useState({x:0,y:0});
@@ -173,7 +175,7 @@ function App(){
     socket.on('connect',()=>setConnected(true));
     socket.on('disconnect',()=>setConnected(false));
     socket.on('telemetry',next=>{ fanRef.current=next.fan ?? 40; setS(next); });
-    return()=>{ socket.disconnect(); if(pulseTimerRef.current)clearTimeout(pulseTimerRef.current); };
+    return()=>{ socket.disconnect(); if(pulseTimerRef.current)clearTimeout(pulseTimerRef.current); if(calculationTimerRef.current)clearTimeout(calculationTimerRef.current); };
   },[]);
 
   useEffect(()=>{
@@ -266,7 +268,7 @@ function App(){
       <p>ห้องเรียนตัวอย่าง · ข้อมูลจากการจำลอง</p>
     </div>
 
-    {!panelOpen && (pendingCount>0 || modePending || controlError) && <div className="control-progress global-control-progress" role="status" aria-live="polite">{controlError ? <span>{controlError}</span> : <><LoaderCircle size={15} className="control-spinner"/><span>{modePending?"กำลังเปลี่ยนโหมดและคำนวณค่าใหม่...":"กำลังอัปเดตค่าจำลองและสถิติ..."}</span></>}</div>}
+    {!panelOpen && (pendingCount>0 || calculationActive || modePending || controlError) && <div className="control-progress global-control-progress" role="status" aria-live="polite">{controlError ? <span>{controlError}</span> : <><LoaderCircle size={15} className="control-spinner"/><span>{modePending?"กำลังเปลี่ยนโหมดและคำนวณค่าใหม่...":calculationActive?"กำลังคำนวณผลลัพธ์จากค่าที่ปรับ...":"กำลังอัปเดตค่าจำลองและสถิติ..."}</span></>}</div>}
 
     <nav className="mode-switcher" aria-label="เลือกโหมดการจำลอง">
       <button disabled={modePending} className={!machineEnabled?'active':''} onClick={()=>changeMode(false)}>
@@ -293,7 +295,7 @@ function App(){
         </div>
       </div>
 
-      {(pendingCount>0 || modePending || controlError) && <div className={"control-progress "+(controlError?"has-error":"")} role="status" aria-live="polite">{controlError ? <><b>อัปเดตไม่สำเร็จ</b><span>{controlError}</span></> : <><LoaderCircle size={15} className="control-spinner"/><span>{modePending?"กำลังเปลี่ยนโหมดและคำนวณค่าใหม่...":"กำลังอัปเดตค่าจำลองและสถิติ..."}</span></>}</div>}
+      {(pendingCount>0 || calculationActive || modePending || controlError) && <div className={"control-progress "+(controlError?"has-error":"")} role="status" aria-live="polite">{controlError ? <><b>อัปเดตไม่สำเร็จ</b><span>{controlError}</span></> : <><LoaderCircle size={15} className="control-spinner"/><span>{modePending?"กำลังเปลี่ยนโหมดและคำนวณค่าใหม่...":"กำลังอัปเดตค่าจำลองและสถิติ..."}</span></>}</div>}
       <div className="float-body">
         <section className="float-section controls-section">
           <div className="section-label">ปรับสภาพแวดล้อม</div>
