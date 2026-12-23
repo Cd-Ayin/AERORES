@@ -197,7 +197,7 @@ function App(){
     setPendingCount(count=>count+1);
     setControlError('');
     const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),8000);
+    const timeout=setTimeout(()=>controller.abort(),25000);
     try{
       const response=await fetch(API+'/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
       if(!response.ok)throw new Error('server rejected update');
@@ -209,7 +209,7 @@ function App(){
       return true;
     }catch(e){
       console.error('Control update failed',e);
-      setControlError(e.name==='AbortError'?'หมดเวลารอเซิร์ฟเวอร์ กรุณาลองอีกครั้ง':'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง');
+      setControlError(e.name==='AbortError'?'เซิร์ฟเวอร์ใช้เวลานานเกินไป กรุณาลองอีกครั้ง':'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง');
       return false;
     }finally{clearTimeout(timeout);setPendingCount(count=>Math.max(0,count-1));}
   };
