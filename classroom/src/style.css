@@ -152,3 +152,17 @@ html,body,#root,.simulation-app,.full-scene{background:#f3f5f6!important}
 
 .global-control-progress{position:absolute;z-index:12;top:88px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(90vw,440px);border:1px solid #dbe6eb;border-radius:9px;box-shadow:0 7px 22px #243c3418}
 @media(max-width:600px){.global-control-progress{top:122px;max-width:calc(100vw - 24px)}}
+
+/* CO2 ventilation controls and learning-context feedback */
+.ventilation-heading{margin-top:18px;padding-top:13px;border-top:1px solid #e8edef}
+.vent-mode-row{display:flex;gap:7px;margin-top:8px}
+.vent-mode-row button{flex:1;padding:7px 9px;border:1px solid #dce5e8;border-radius:7px;background:#fff;color:#61747c;font:600 10px 'Noto Sans Thai',Arial,sans-serif;cursor:pointer}
+.vent-mode-row button.selected{background:#e8f3f5;border-color:#78a5b2;color:#315e6d}
+.thai-controls input[type=range]:disabled{opacity:.45;cursor:not-allowed}
+.co2-reading{border-color:#dce9e4;background:#f5faf7}
+.co2-reading.co2-elevated{border-color:#e9d7a7;background:#fffaf0}
+.co2-reading.co2-high{border-color:#e9c99e;background:#fff5e9}
+.co2-reading.co2-very_high{border-color:#e6b8b4;background:#fff1ef}
+.co2-reading.co2-elevated strong{color:#a77b2b}
+.co2-reading.co2-high strong,.co2-reading.co2-very_high strong{color:#b35b42}
+.co2-footnote{display:block;margin-top:7px;padding-top:7px;border-top:1px solid #e8edef;color:#849198!important;font-size:8px!important}
