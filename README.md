@@ -1,43 +1,79 @@
-# AeroPulse EDU — Simulation Prototype
+# AERORES / AeroPulse EDU
 
-## Live Demo
+AERORES (AeroPulse EDU) is a browser-based **classroom indoor-air-quality digital-twin prototype**. It lets students and school staff explore how occupancy, outdoor particle pollution, air filtration, and fresh-air ventilation affect a simulated classroom.
 
-| App | Link |
+> **Prototype notice:** Every reading and response is simulated. The project is not connected to physical sensors or certified AeroPulse hardware. It is an educational model, not a health diagnostic or a validated building-control system.
+
+## Live applications
+
+| Service | URL | Purpose |
+| --- | --- | --- |
+| Classroom | https://aerores-classroom.onrender.com | Interactive 3D classroom and simulation controls |
+| Dashboard | https://aerores-dashboard.onrender.com | Thai-language air-quality dashboard and CO₂ trend graph |
+| API health | https://aerores.onrender.com/api/health | Checks whether the shared simulation API is responding |
+
+The classroom and dashboard connect to the same API and receive the same live simulated telemetry. Open them in separate tabs to compare the classroom controls with the dashboard readings.
+
+## What the system demonstrates
+
+- **CO₂ and occupancy:** The simulated number of students affects the room's CO₂ level.
+- **Fresh-air ventilation:** Fresh-air delivery is the model's control for reducing CO₂. It supports AUTO, MANUAL, and SCHEDULE modes.
+- **AeroPulse purifier:** The purifier switch models PM2.5 particle filtering. It does **not** remove CO₂.
+- **Outdoor PM2.5:** Change the outdoor particle level and observe the simulated indoor PM2.5 response.
+- **Classroom scenarios:** Try normal conditions, smog, break time, full occupancy, and a dirty-filter scenario.
+- **Live telemetry:** The API broadcasts readings to both frontends over Socket.IO.
+
+### CO₂ guidance used by the demo
+
+| Simulated CO₂ | Dashboard label |
 | --- | --- |
-| Classroom simulation | [aeroresclass.netlify.app](https://aeroresclass.netlify.app) |
-| Facility dashboard | [aeroresdashboard.netlify.app](https://aeroresdashboard.netlify.app) |
+| Below 1,000 ppm | Normal |
+| 1,000–1,499 ppm | Elevated |
+| 1,500–1,999 ppm | Warning |
+| 2,000 ppm and above | Alert |
 
-Open both at the same time. They receive the same simulated telemetry stream from a shared server.
-
----
-
-A browser-based digital-twin concept with two separate frontends and one shared simulation server.
+These are demonstration ventilation prompts, not medical limits or a direct measure of learning ability.
 
 ## Applications
 
-| App | Local URL | Description |
-| --- | --- | --- |
-| Classroom | `http://localhost:5173` | Full-screen isometric 3D classroom with empty desks, no student characters, visible blue airflow particles, and a compact draggable control panel. |
-| Facility dashboard | `http://localhost:5174` | School facility monitoring interface. |
-| Simulation API / Socket.IO | `http://localhost:3001` | Shared simulated telemetry and control endpoint. |
+### Classroom
+- Isometric 3D classroom with empty desks and chairs.
+- Animated blue airflow particles that respond to simulated fan output.
+- Draggable, hideable control panel.
+- Controls for purifier state, student count, outdoor PM2.5, ventilation mode, and manual fresh-air level.
+- Indoor PM2.5 and CO₂ readings with Thai explanations.
 
-## Requirements
+### Dashboard
+- Thai-first interface.
+- Simplified landing page focused on simulated classroom 301.
+- Large CO₂ history graph with 1,000 ppm and 1,500 ppm reference lines.
+- CO₂, PM2.5, temperature, and fresh-air summary.
+- Contextual ventilation advice and connection status.
+- Separate room overview tab. Room 301 uses live simulation data; rooms 302–306 are illustrative sample data, not separate live sensors.
 
-- Node.js 20 or newer
-- npm 10 or newer
+### Simulation API
+- Express HTTP API and Socket.IO telemetry server.
+- Health endpoint: `/api/health`.
+- Current state endpoint: `/api/state`.
+- Control endpoint: `POST /api/control`.
 
 ## Run locally
 
-From the project root:
+Requirements: Node.js 20+ and npm 10+.
+
+From the repository root:
 
 ```bash
 npm install
 npm run dev
 ```
 
-The root script starts the simulation server and both Vite applications. Open the classroom and dashboard URLs in separate browser tabs/windows. Both receive the same telemetry stream from the server.
+This starts the API and both Vite apps. Open:
+- Classroom: http://localhost:5173
+- Dashboard: http://localhost:5174
+- API health: http://localhost:3001/api/health
 
-You can also start each application separately:
+You can also run each process separately:
 
 ```bash
 npm run dev:server
@@ -45,54 +81,46 @@ npm run dev:classroom
 npm run dev:dashboard
 ```
 
-## Classroom controls
+For local development, the frontends default to `http://localhost:3001`. To point them at another API, set `VITE_API_URL` before building or starting Vite.
 
-- Drag the control panel by its header to reposition it.
-- Minimize or hide the control panel to expose more of the room.
-- Use Room, Airflow, and Hardware view modes.
-- Click the AeroPulse unit or use Inspect Internal Filters to toggle its cutaway.
-- Change simulated occupancy, DCV mode, manual fan command, and outdoor PM2.5. The classroom scene intentionally contains no people; occupancy remains a simulation input that drives the CO₂ model. The compact panel focuses on CO₂, PM2.5, fan output, occupancy, airflow, and filter-life estimate.
-- Trigger full-class, smog, break, and dirty-filter scenarios.
-- Pan and zoom the isometric scene with the pointer/trackpad or mouse wheel.
+## Deployment
 
-## Online deployment
+The production project uses three Render services:
 
-The project is deployed as three separate services:
-
-| Service | Host | Base directory | Publish directory |
+| Service | Root directory | Build | Start / publish |
 | --- | --- | --- | --- |
-| Classroom | Netlify | `classroom` | `dist` |
-| Facility dashboard | Netlify | `dashboard` | `dist` |
-| Simulation server (Socket.IO) | Render | `server` | n/a |
+| API (`AERORES`) | `server` | `npm install` | `npm start` |
+| Classroom (`AERORES-classroom`) | `classroom` | `npm install && npm run build` | Static publish: `dist` |
+| Dashboard (`AERORES-dashboard`) | `dashboard` | `npm install && npm run build` | Static publish: `dist` |
 
-Each Netlify site has its own `netlify.toml` inside its folder (`classroom/netlify.toml` and `dashboard/netlify.toml`).
+The frontends use `VITE_API_URL` when set; otherwise production builds use `https://aerores.onrender.com`. The API allows the two production frontend origins and any additional origins listed in its `ALLOWED_ORIGINS` environment variable.
 
-Environment variables:
+See [DEPLOYMENT.md](DEPLOYMENT.md) for service settings and verification steps.
 
-- **Netlify (both sites):** set `VITE_API_URL` to the Render service URL.
-- **Render:** set `ALLOWED_ORIGINS` to both Netlify site origins, separated by commas:
-  `https://aeroresclass.netlify.app,https://aeroresdashboard.netlify.app`
+## Project structure
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for the full step-by-step guide.
+```text
+server/       Express + Socket.IO simulation API
+classroom/    React + Vite 3D classroom
+dashboard/   React + Vite monitoring dashboard
+render.yaml  Render Blueprint configuration for the API service
+```
 
-## Important prototype note
+## Current scope and limitations
 
-All readings, airflow, filter loading, and controller outputs are simulated. They are not connected to physical sensors or a certified AeroPulse device. The 3D classroom and hardware are conceptual visual models, not manufacturing CAD or validated CFD.
+- Simulated values only; no physical sensors or hardware are connected.
+- The CO₂ model uses simplified, accelerated demo assumptions. It is not calibrated for a real building.
+- PM2.5 filtering and fresh-air ventilation are separate model behaviours.
+- The additional dashboard rooms are sample values.
+- The 3D hardware is a concept visualization, not manufacturing CAD or validated CFD.
+- Do not use the demo readings as a substitute for real indoor-air measurements or professional building/health advice.
 
-## Changelog
+## Recent updates
 
-### Version 4: classroom scene refresh
-
-- Rebuilt the classroom as a simpler, brighter isometric cutaway scene.
-- Removed all student and teacher characters.
-- Kept empty student desks and chairs, plus an empty teacher station.
-- Simplified walls, board, windows, ceiling lights, and existing AC unit.
-- Reworked blue airflow particles so they stream through the room and respond to simulated fan output.
-- Occupancy remains a simulation input only; no people are rendered in the scene.
-
-### Version 3: visual update
-
-- Neutral light-gray canvas and cleaner white control surfaces.
-- Compact control panel with essential readings and fewer secondary metrics.
-- Removed the large forecast block from the classroom view to reduce clutter.
-- Retained the separate facility dashboard and shared simulation server.
+- Added independent fresh-air ventilation controls and AUTO / MANUAL / SCHEDULE behaviour.
+- Separated CO₂ reduction through fresh-air exchange from PM2.5 particle filtering.
+- Added occupancy-driven CO₂ simulation, fresh-air percentage and airflow telemetry, and demo CO₂ status bands.
+- Updated classroom controls and explanations in Thai.
+- Reworked the dashboard into a Thai-first, classroom-focused landing page with a clearer CO₂ graph and a separate sample-room overview.
+- Fixed the production API URL used by both frontends and expanded API CORS allow-list entries for the Render classroom and dashboard domains.
+- Updated this README and deployment guide to match the current Render deployment.
