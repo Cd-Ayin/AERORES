@@ -204,6 +204,9 @@ function App(){
       const response=await fetch(API+'/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
       if(!response.ok)throw new Error('server rejected update');
       const next=await response.json();
+      setCalculationActive(true);
+      if(calculationTimerRef.current)clearTimeout(calculationTimerRef.current);
+      calculationTimerRef.current=setTimeout(()=>setCalculationActive(false),2600);
       setS(current=>current?({...current,...Object.fromEntries(Object.keys(body).filter(key=>key in next).map(key=>[key,next[key]]))}):next);
       setStatsPulse(true);
       if(pulseTimerRef.current)clearTimeout(pulseTimerRef.current);
