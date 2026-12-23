@@ -159,6 +159,7 @@ function App(){
   const [studentsDraft,setStudentsDraft]=useState(null);
   const [pendingCount,setPendingCount]=useState(0);
   const [modePending,setModePending]=useState(false);
+  const modePendingRef=useRef(false);
   const [controlError,setControlError]=useState('');
   const [statsPulse,setStatsPulse]=useState(false);
   const pulseTimerRef=useRef(null);
@@ -214,25 +215,21 @@ function App(){
   };
 
   const changeMode=async enabled=>{
-    if(modePending)return;
+    if(modePendingRef.current)return;
+    modePendingRef.current=true;
     setModePending(true);
     setMachineOverride(enabled);
-    const ok=await send({machineEnabled:enabled});
-    setMachineOverride(null);
-    setModePending(false);
+    try{await send({machineEnabled:enabled});}
+    finally{setMachineOverride(null);modePendingRef.current=false;setModePending(false);}
   };
 
   const queueControl=(key,value)=>{
-    if(debounceRef.current[key]) clearTimeout(debounceRef.current[key]);
-    debounceRef.current[key]=setTimeout(()=>{
-      delete debounceRef.current[key];
-      send({[key]:value});
-    },100);
+    // Keep slider movement local while dragging; send one committed value on release.
+    debounceRef.current[key]=value;
   };
 
   const flushControl=(key,value)=>{
-    if(!debounceRef.current[key])return;
-    clearTimeout(debounceRef.current[key]);
+    if(debounceRef.current[key]===undefined)return;
     delete debounceRef.current[key];
     send({[key]:value});
   };
