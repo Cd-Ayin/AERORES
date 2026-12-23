@@ -50,7 +50,7 @@ function tick(){
       state.fan=clamp(state.fan+(desired-state.fan)*0.12,20,100);
       state.reason=state.predictedCo2>state.setpoint?'Forecast rising CO₂ — increasing fresh-air delivery':state.pmOutdoor>75?'Outdoor particle load elevated — limiting intake while filtering':'Maintaining ventilation against current occupancy';
     } else state.fan=clamp(targetFan,0,100);
-    state.airflow=clamp((state.fan/100)*360*filterFactor,0,360);
+    // Keep fresh-air airflow independent from the particle-filter fan.
     state.rpm=Math.round(350+state.fan*23);
     state.pressure=Math.round(22+(100-state.filterLife)*1.25+state.fan*0.22);
     // Teaching-demo assumption: the machine reduces the simulated indoor PM2.5 target.
@@ -83,7 +83,6 @@ app.post('/api/control',(req,res)=>{
   if(['lecture','group','exam','break'].includes(b.activity)) state.activity=b.activity;
   if(Number.isFinite(b.manualFan)) state.manualFan=clamp(b.manualFan,0,100);
   if(Number.isFinite(b.manualFreshAir)) state.manualFreshAir=clamp(b.manualFreshAir,0,100);
-  if(['AUTO','MANUAL','SCHEDULE'].includes(b.mode)) state.mode=b.mode;
   if(Number.isFinite(b.pmOutdoor)) state.pmOutdoor=clamp(b.pmOutdoor,0,300);
   if(b.scenario==='smog'){state.pmOutdoor=165;state.scenario='smog';}
   if(b.scenario==='normal'){state.pmOutdoor=28;state.scenario='normal';}
