@@ -135,3 +135,17 @@ html,body,#root,.simulation-app,.full-scene{background:#f3f5f6!important}
   .thai-simulation .room-title-overlay h1{font-size:21px}
   .thai-controls{top:auto!important;bottom:65px!important;max-height:57dvh!important}
 }
+
+/* Clear feedback for every control update */
+.control-progress{display:flex;align-items:center;gap:9px;margin:0;padding:10px 14px;background:#edf4f7;border-bottom:1px solid #dce7ec;color:#3d6879;font-family:'Noto Sans Thai',Arial,sans-serif;font-size:11px;font-weight:600;line-height:1.45}
+.control-progress span{min-width:0}
+.control-progress.has-error{display:block;background:#fff1ef;border-color:#f2d4cf;color:#a64d43}
+.control-progress.has-error b{display:block;margin-bottom:2px}
+.control-progress.has-error span{font-weight:400}
+.control-spinner{flex:none;animation:control-spin .85s linear infinite}
+@keyframes control-spin{to{transform:rotate(360deg)}}
+.mode-switcher button:disabled{opacity:.72;cursor:wait}
+.thai-reading{transition:background .2s,border-color .2s,box-shadow .2s}
+.thai-reading.reading-updated{animation:reading-feedback 1.1s ease-out}
+@keyframes reading-feedback{0%{background:#e6f3f7;border-color:#79aabd;box-shadow:0 0 0 3px #79aabd22}100%{background:#f8fafb;border-color:#e8edef;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.control-spinner,.thai-reading.reading-updated{animation:none}}
