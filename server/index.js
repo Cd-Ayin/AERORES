@@ -10,8 +10,8 @@ const httpServer = createServer(app);
 const io = new Server(httpServer, { cors: corsOptions });
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
 const initial = () => ({
-  running:true, mode:'AUTO', scenario:'normal', students:25, teacher:true, activity:'lecture',
-  co2:690, outdoorCo2:425, pmOutdoor:28, pmIndoor:7.5, temp:25.2, humidity:56,
+  running:true, mode:'AUTO', scenario:'normal', machineEnabled:false, students:25, teacher:true, activity:'lecture',
+  co2:690, outdoorCo2:425, pmOutdoor:28, pmIndoor:20.16, temp:25.2, humidity:56,
   fan:42, rpm:620, airflow:145, pressure:38, filterLife:94, energy:0.18,
   predictedCo2:760, occupancyEstimate:26, dco2:0, status:'NORMAL', reason:'Maintaining baseline fresh-air delivery',
   timestamp:Date.now(), history:[], setpoint:1000, manualFan:45
@@ -42,7 +42,11 @@ function tick(){
     state.airflow=clamp((state.fan/100)*360*filterFactor,0,360);
     state.rpm=Math.round(350+state.fan*23);
     state.pressure=Math.round(22+(100-state.filterLife)*1.25+state.fan*0.22);
-    state.pmIndoor=clamp(state.pmIndoor+((state.pmOutdoor*(1-0.995)-state.pmIndoor)*(state.airflow/3600/168)*dt*2.2),0,300);
+    // Teaching-demo assumption: the machine reduces the simulated indoor PM2.5 target.
+    // CO2 remains driven by occupancy and ventilation; the purifier does not remove CO2.
+    const indoorPmTarget=state.pmOutdoor*(state.machineEnabled?0.18:0.72);
+    const pmResponse=1-Math.exp(-dt/35);
+    state.pmIndoor=clamp(state.pmIndoor+(indoorPmTarget-state.pmIndoor)*pmResponse,0,300);
     state.temp=clamp(state.temp+(25.5-state.temp)*0.006*dt+((30-state.temp)*(state.airflow/3600/168)*0.02*dt),18,38);
     state.humidity=clamp(state.humidity+(56-state.humidity)*0.004*dt,25,85);
     state.energy+=(0.025+Math.pow(state.fan/100,2)*0.16)*dt/3600;
@@ -62,6 +66,7 @@ app.get('/api/state',(_,res)=>res.json(state));
 app.post('/api/control',(req,res)=>{
   const b=req.body||{};
   if(['AUTO','MANUAL','SCHEDULE'].includes(b.mode)) state.mode=b.mode;
+  if(typeof b.machineEnabled==='boolean') state.machineEnabled=b.machineEnabled;
   if(Number.isFinite(b.students)) state.students=clamp(Math.round(b.students),0,30);
   if(typeof b.teacher==='boolean') state.teacher=b.teacher;
   if(['lecture','group','exam','break'].includes(b.activity)) state.activity=b.activity;
