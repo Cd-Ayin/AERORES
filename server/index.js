@@ -3,8 +3,12 @@ import cors from 'cors';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || '*').split(',').map(v => v.trim());
-const corsOptions = { origin: (origin, callback) => { if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return callback(null, true); callback(new Error('Origin not allowed by AeroPulse API')); } };
+const allowedOrigins = new Set([
+  ...(process.env.ALLOWED_ORIGINS || '').split(',').map(v => v.trim()).filter(Boolean),
+  'https://aerores-classroom.onrender.com',
+  'https://aerores-dashboard.onrender.com'
+]);
+const corsOptions = { origin: (origin, callback) => { if (!origin || allowedOrigins.has('*') || allowedOrigins.has(origin)) return callback(null, true); callback(new Error('Origin not allowed by AeroPulse API')); } };
 const app = express(); app.use(cors(corsOptions)); app.use(express.json());
 const httpServer = createServer(app);
 const io = new Server(httpServer, { cors: corsOptions });
