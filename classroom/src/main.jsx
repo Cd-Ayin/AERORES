@@ -173,7 +173,7 @@ function App(){
     socket.on('connect',()=>setConnected(true));
     socket.on('disconnect',()=>setConnected(false));
     socket.on('telemetry',next=>{ fanRef.current=next.fan ?? 40; setS(next); });
-    return()=>{ socket.disconnect(); Object.values(debounceRef.current).forEach(clearTimeout); if(pulseTimerRef.current)clearTimeout(pulseTimerRef.current); };
+    return()=>{ socket.disconnect(); if(pulseTimerRef.current)clearTimeout(pulseTimerRef.current); };
   },[]);
 
   useEffect(()=>{
