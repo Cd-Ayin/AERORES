@@ -18,6 +18,7 @@ const initial = () => ({
 });
 let state = initial();
 let last = Date.now();
+let lastBroadcast = 0;
 function tick(){
   const now=Date.now(), dt=clamp((now-last)/1000,0.1,2); last=now;
   if(state.running){
@@ -45,7 +46,7 @@ function tick(){
     // Teaching-demo assumption: the machine reduces the simulated indoor PM2.5 target.
     // CO2 remains driven by occupancy and ventilation; the purifier does not remove CO2.
     const indoorPmTarget=state.pmOutdoor*(state.machineEnabled?0.18:0.72);
-    const pmResponse=1-Math.exp(-dt/35);
+    const pmResponse=1-Math.exp(-dt/3.5);
     state.pmIndoor=clamp(state.pmIndoor+(indoorPmTarget-state.pmIndoor)*pmResponse,0,300);
     state.temp=clamp(state.temp+(25.5-state.temp)*0.006*dt+((30-state.temp)*(state.airflow/3600/168)*0.02*dt),18,38);
     state.humidity=clamp(state.humidity+(56-state.humidity)*0.004*dt,25,85);
@@ -58,7 +59,7 @@ function tick(){
     state.history.push({t:now,co2:Math.round(state.co2),pm:Math.round(state.pmIndoor*10)/10,fan:Math.round(state.fan)});
     if(state.history.length>120) state.history.shift();
   }
-  io.emit('telemetry',state);
+  if(now-lastBroadcast>=500){lastBroadcast=now;io.emit('telemetry',state);}
 }
 setInterval(tick,250);
 app.get('/api/health',(_,res)=>res.json({ok:true,service:'AeroPulse simulation server',clients:io.engine.clientsCount}));
