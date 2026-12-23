@@ -7,3 +7,15 @@ body,.dash,.main,.sidebar,button{font-family:'Noto Sans Thai',Manrope,Arial,sans
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap');
 body,.dash,.main,.sidebar,button{font-family:'Noto Sans Thai',Manrope,Arial,sans-serif}
 .brand b,.crumb,.kpi-top small,th,.network small,footer{letter-spacing:0}
+
+.co2-advisory{display:flex;gap:9px;margin-top:13px;padding:11px;border:1px solid #dce9e4;border-radius:8px;background:#f4faf6}
+.co2-advisory b,.co2-advisory small{display:block}
+.co2-advisory b{font-size:10px;color:#347557}
+.co2-advisory small{margin-top:4px;font-size:9px;line-height:1.45;color:#6f8278}
+.co2-advisory .advisory-note{font-size:8px;color:#8a9890}
+.co2-advisory.elevated{background:#fffaf0;border-color:#e9d7a7}
+.co2-advisory.elevated b{color:#a77b2b}
+.co2-advisory.high{background:#fff5e9;border-color:#e9c99e}
+.co2-advisory.high b,.co2-advisory.very_high b{color:#b35b42}
+.co2-advisory.very_high{background:#fff1ef;border-color:#e6b8b4}
+.status.elevated{background:#fff5df;color:#a77b2b}
