@@ -12,7 +12,7 @@ const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
 const initial = () => ({
   running:true, mode:'AUTO', scenario:'normal', machineEnabled:false, students:25, teacher:true, activity:'lecture',
   co2:690, outdoorCo2:425, pmOutdoor:28, pmIndoor:20.16, temp:25.2, humidity:56,
-  fan:42, rpm:620, airflow:145, pressure:38, filterLife:94, energy:0.18,
+  fan:42, rpm:620, airflow:1040, freshAirPercent:65, manualFreshAir:65, pressure:38, filterLife:94, energy:0.18,
   predictedCo2:760, occupancyEstimate:26, dco2:0, status:'NORMAL', reason:'Maintaining baseline fresh-air delivery',
   timestamp:Date.now(), history:[], setpoint:1000, manualFan:45
 });
@@ -28,9 +28,16 @@ function tick(){
     const filterFactor=clamp(state.filterLife/100,0.55,1);
     const targetFan=state.mode==='MANUAL'?state.manualFan:state.mode==='SCHEDULE'?(state.activity==='break'?95:state.activity==='lecture'?52:70):null;
     const rise=state.co2;
+    // Fresh-air exchange is the control that removes CO2; the particle filter does not.
+    if(state.mode==='AUTO'){
+      const desiredFreshAir=clamp(70+(state.co2-800)/10+(people-20)*0.6,55,100);
+      state.freshAirPercent=clamp(state.freshAirPercent+(desiredFreshAir-state.freshAirPercent)*0.16,0,100);
+    } else if(state.mode==='MANUAL') state.freshAirPercent=state.manualFreshAir;
+    else state.freshAirPercent=state.activity==='break'?100:state.activity==='lecture'?72:85;
+    state.airflow=state.freshAirPercent*16;
     // Accelerated demo clock: show occupancy and ventilation effects within a classroom session.
     // This is an educational simulation, not a real-time calibrated indoor-air model.
-    const co2Dt=dt*8;
+    const co2Dt=dt*10;
     const rate=(generation*1000/168) - ((state.airflow/3600)/168)*(state.co2-outdoor)*0.9;
     state.co2=clamp(state.co2+rate*co2Dt, outdoor, 5000);
     state.dco2=(state.co2-rise)/dt*60;
@@ -55,7 +62,7 @@ function tick(){
     state.humidity=clamp(state.humidity+(56-state.humidity)*0.004*dt,25,85);
     state.energy+=(0.025+Math.pow(state.fan/100,2)*0.16)*dt/3600;
     state.filterLife=clamp(state.filterLife-(state.pmOutdoor/1000)*(state.airflow/3600)*dt/180,5,100);
-    state.status=state.co2>1500?'ALERT':state.co2>1000?'WARNING':'NORMAL';
+    state.status=state.co2>=2000?'ALERT':state.co2>=1500?'WARNING':state.co2>=1000?'ELEVATED':'NORMAL';
   }
   state.timestamp=now;
   if(Math.floor(now/1000)!==Math.floor((now-dt*1000)/1000)){
@@ -75,6 +82,8 @@ app.post('/api/control',(req,res)=>{
   if(typeof b.teacher==='boolean') state.teacher=b.teacher;
   if(['lecture','group','exam','break'].includes(b.activity)) state.activity=b.activity;
   if(Number.isFinite(b.manualFan)) state.manualFan=clamp(b.manualFan,0,100);
+  if(Number.isFinite(b.manualFreshAir)) state.manualFreshAir=clamp(b.manualFreshAir,0,100);
+  if(['AUTO','MANUAL','SCHEDULE'].includes(b.mode)) state.mode=b.mode;
   if(Number.isFinite(b.pmOutdoor)) state.pmOutdoor=clamp(b.pmOutdoor,0,300);
   if(b.scenario==='smog'){state.pmOutdoor=165;state.scenario='smog';}
   if(b.scenario==='normal'){state.pmOutdoor=28;state.scenario='normal';}
