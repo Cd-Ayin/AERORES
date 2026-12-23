@@ -93,7 +93,7 @@ function AirParticles({ fan, visible }) {
   </group>;
 }
 
-function ClassroomScene({ telemetry, view, cutaway, onUnit }) {
+function ClassroomScene({ telemetry, machineEnabled }) {
   const deskPositions = useMemo(() => Array.from({ length: 20 }, (_, i) => ({
     x: -2.35 + (i % 5) * 1.12,
     z: -.75 + Math.floor(i / 5) * 1.05
@@ -139,10 +139,8 @@ function ClassroomScene({ telemetry, view, cutaway, onUnit }) {
         </group>
         {deskPositions.map((p,i)=><Desk key={i} position={[p.x,0,p.z]} index={i}/>)}
         {/* AeroPulse mounted at the window */}
-        <AeroPulse position={[-3.86,1.7,-.75]} fan={fan} cutaway={cutaway} onSelect={onUnit}/>
-        <AirParticles fan={fan} visible={view==='air'||view==='room'}/>
-        {view==='air'&&<Html position={[0,2.75,0]} center><div className="scene-hint">FRESH AIRFLOW · SPEED RESPONDS TO FAN OUTPUT</div></Html>}
-        {view==='unit'&&<Html position={[-3.1,2.75,-.6]} center><div className="scene-hint">AEROPULSE FILTER AND FAN INSPECTION</div></Html>}
+        {machineEnabled && <AeroPulse position={[-3.86,1.7,-.75]} fan={fan} cutaway={false} onSelect={()=>{}}/>}
+        <AirParticles fan={fan} visible={machineEnabled}/>
       </group>
       <ContactShadows position={[0,-.105,0]} opacity={.2} scale={14} blur={2.5} far={5}/>
     </Suspense>
@@ -153,28 +151,140 @@ function ClassroomScene({ telemetry, view, cutaway, onUnit }) {
 function Metric({ icon:Icon, label, value, unit, warning }) { return <div className="float-metric"><div className="metric-icon"><Icon size={14}/></div><div><small>{label}</small><strong className={warning?'warning':''}>{value}<em>{unit}</em></strong></div></div>; }
 
 function App(){
-  const [s,setS]=useState(null),[connected,setConnected]=useState(false),[view,setView]=useState('room'),[cut,setCut]=useState(false),[panelOpen,setPanelOpen]=useState(true),[panelMin,setPanelMin]=useState(false),[panelPos,setPanelPos]=useState({x:0,y:0});
+  const [s,setS]=useState(null);
+  const [connected,setConnected]=useState(false);
+  const [panelOpen,setPanelOpen]=useState(true);
+  const [panelPos,setPanelPos]=useState({x:0,y:0});
   const drag=useRef(null);
-  useEffect(()=>{const socket=io(API);socket.on('connect',()=>setConnected(true));socket.on('disconnect',()=>setConnected(false));socket.on('telemetry',setS);return()=>socket.disconnect()},[]);
-  useEffect(()=>{const move=e=>{if(!drag.current)return;setPanelPos({x:drag.current.x+e.clientX-drag.current.startX,y:drag.current.y+e.clientY-drag.current.startY})};const up=()=>{drag.current=null};window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);return()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up)}},[]);
-  const send=async body=>{try{await fetch(API+'/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){console.error('Control update failed',e)}};
-  if(!s)return <div className="loading-screen"><div className="loading-mark"><Wind/></div><b>AEROPULSE EDU</b><span>CONNECTING TO CLASSROOM SIMULATION…</span></div>;
-  return <main className="simulation-app">
-    <div className="full-scene"><ClassroomScene telemetry={s} view={view} cutaway={cut} onUnit={()=>setCut(v=>!v)}/></div>
-    <header className="top-left-overlay"><div className="brand-mark"><Wind size={18}/></div><div><b>AEROPULSE <span>EDU</span></b><small>CLASSROOM SIMULATION</small></div><div className={'connection-pill '+(connected?'':'disconnected')}><i/>{connected?'CONNECTED':'OFFLINE'}</div></header>
-    <div className="room-title-overlay"><div className="eyebrow">DIGITAL TWIN</div><h1>Classroom 301</h1><p>8 × 7 × 3 m · 168 m³</p></div>
-    <nav className="view-switcher"><button className={view==='room'?'active':''} onClick={()=>setView('room')}><Eye size={14}/> ROOM</button><button className={view==='air'?'active':''} onClick={()=>setView('air')}><Wind size={14}/> AIRFLOW</button><button className={view==='unit'?'active':''} onClick={()=>{setView('unit');setCut(true)}}><Layers size={14}/> UNIT</button></nav>
-    <div className="bottom-status minimal-status"><div><span className="status-led"/> {s.running?'RUNNING':'PAUSED'} <small>· {s.mode}</small></div><a href="http://localhost:5174" target="_blank" rel="noreferrer"><Monitor size={14}/> DASHBOARD ↗</a></div>
-    {panelOpen ? <aside className={'floating-controls minimal-controls '+(panelMin?'minimized':'')} style={{transform:`translate(${panelPos.x}px, ${panelPos.y}px)`}}>
-      <div className="float-head" onPointerDown={e=>{if(e.target.closest('button'))return;drag.current={startX:e.clientX,startY:e.clientY,x:panelPos.x,y:panelPos.y}}} title="Drag to move controls"><div className="float-title"><div className="float-icon"><SlidersHorizontal size={15}/></div><div><b>ROOM CONTROLS</b><small><Move size={9}/> MOVE PANEL</small></div></div><div className="float-actions"><button title={panelMin?'Expand':'Minimize'} onClick={()=>setPanelMin(v=>!v)}>{panelMin?<ChevronDown size={16}/>:<ChevronUp size={16}/>}</button><button title="Hide controls" onClick={()=>setPanelOpen(false)}><X size={16}/></button></div></div>
-      {!panelMin&&<div className="float-body">
-        <div className="float-section"><div className="section-label">ESSENTIAL READINGS <span className="live-text">● {connected?'LIVE':'LOCAL'}</span></div><div className="float-metrics"><Metric icon={Activity} label="CO₂" value={Math.round(s.co2).toLocaleString()} unit="ppm" warning={s.co2>1000}/><Metric icon={Cloud} label="PM2.5" value={s.pmIndoor.toFixed(1)} unit="µg/m³"/><Metric icon={Fan} label="FAN" value={Math.round(s.fan)} unit="%"/><Metric icon={Users} label="OCCUPANCY" value={s.activity==='break'?0:s.students+(s.teacher?1:0)} unit="people"/></div></div>
-        <div className="float-section"><div className="section-label">AIR DELIVERY</div><div className="fan-line"><div className="fan-symbol"><Fan size={19}/></div><div><b>{Math.round(s.airflow)} <small>m³/h</small></b><small>ESTIMATED FRESH AIRFLOW</small></div></div><div className="thin-track"><i style={{width:s.fan+'%'}}/></div><div className="mini-stat"><span>Filter life estimate</span><b>{Math.round(s.filterLife)}%</b></div><button className="inspect-button" onClick={()=>{setCut(v=>!v);setView('unit')}}><Layers size={13}/>{cut?'CLOSE INSPECTION':'INSPECT AEROPULSE UNIT'}</button></div>
-        <div className="float-section controls-section"><div className="section-label">SIMULATION INPUTS</div><label className="range-label"><span><Users size={13}/> STUDENTS</span><b>{s.students} / 30</b></label><input type="range" min="0" max="30" value={s.students} onChange={e=>send({students:+e.target.value})}/><label className="range-label"><span>OUTDOOR PM2.5</span><b>{Math.round(s.pmOutdoor)} µg/m³</b></label><input type="range" min="0" max="250" value={s.pmOutdoor} onChange={e=>send({pmOutdoor:+e.target.value})}/><label className="range-label"><span>CONTROL MODE</span></label><div className="mode-buttons">{['AUTO','MANUAL','SCHEDULE'].map(m=><button key={m} className={s.mode===m?'selected':''} onClick={()=>send({mode:m})}>{m}</button>)}</div>{s.mode==='MANUAL'&&<><label className="range-label"><span>FAN OUTPUT</span><b>{s.manualFan}%</b></label><input type="range" min="0" max="100" value={s.manualFan} onChange={e=>send({manualFan:+e.target.value})}/></>}<div className="scenario-buttons"><button onClick={()=>send({scenario:'full'})}>FULL CLASS</button><button onClick={()=>send({scenario:'smog'})}>SMOG</button><button onClick={()=>send({scenario:'break'})}>BREAK</button><button onClick={()=>send({scenario:'dirty-filter'})}>DIRTY FILTER</button></div><div className="control-actions"><button onClick={()=>send({running:!s.running})}>{s.running?<Pause size={14}/>:<Play size={14}/>} {s.running?'PAUSE':'RESUME'}</button><button onClick={()=>send({action:'reset'})}><RotateCcw size={14}/> RESET</button></div></div>
-        <div className="float-foot">SIMULATED DATA · NOT PHYSICAL HARDWARE</div>
-      </div>}
-    </aside> : <button className="reopen-controls" onClick={()=>setPanelOpen(true)}><SlidersHorizontal size={15}/> CONTROLS</button>}
-    <div className="scene-credit">CONCEPTUAL DIGITAL TWIN · SIMULATED VALUES</div>
+
+  useEffect(()=>{
+    const socket=io(API);
+    socket.on('connect',()=>setConnected(true));
+    socket.on('disconnect',()=>setConnected(false));
+    socket.on('telemetry',setS);
+    return()=>socket.disconnect();
+  },[]);
+
+  useEffect(()=>{
+    const move=e=>{
+      if(!drag.current)return;
+      setPanelPos({
+        x:drag.current.x+e.clientX-drag.current.startX,
+        y:drag.current.y+e.clientY-drag.current.startY
+      });
+    };
+    const up=()=>{drag.current=null;};
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',up);
+    return()=>{
+      window.removeEventListener('pointermove',move);
+      window.removeEventListener('pointerup',up);
+    };
+  },[]);
+
+  const send=async body=>{
+    try{
+      const response=await fetch(API+'/api/control',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(body)
+      });
+      if(!response.ok)throw new Error('Control update failed');
+    }catch(e){console.error('Control update failed',e);}
+  };
+
+  if(!s)return <div className="loading-screen">
+    <div className="loading-mark"><Wind/></div>
+    <b>AEROPULSE EDU</b>
+    <span>กำลังเชื่อมต่อระบบจำลอง...</span>
+  </div>;
+
+  const machineEnabled=!!s.machineEnabled;
+  const pmValue=Number(s.pmIndoor||0);
+  const co2Value=Math.round(s.co2||0);
+  const pmStatus=pmValue<=15?'ระดับฝุ่นต่ำ':pmValue<=35?'ระดับฝุ่นปานกลาง':'ระดับฝุ่นสูง';
+
+  return <main className="simulation-app thai-simulation">
+    <div className="full-scene">
+      <ClassroomScene telemetry={s} machineEnabled={machineEnabled}/>
+    </div>
+
+    <header className="top-left-overlay">
+      <div className="brand-mark"><Wind size={18}/></div>
+      <div><b>AEROPULSE <span>EDU</span></b><small>ระบบจำลองคุณภาพอากาศในห้องเรียน</small></div>
+      <div className={'connection-pill '+(connected?'':'disconnected')}><i/>{connected?'เชื่อมต่อแล้ว':'ออฟไลน์'}</div>
+    </header>
+
+    <div className="room-title-overlay">
+      <div className="eyebrow">ห้องเรียนจำลอง</div>
+      <h1>ห้องเรียน 301</h1>
+      <p>ห้องเรียนตัวอย่าง · ข้อมูลจากการจำลอง</p>
+    </div>
+
+    <nav className="mode-switcher" aria-label="เลือกโหมดการจำลอง">
+      <button className={!machineEnabled?'active':''} onClick={()=>send({machineEnabled:false})}>
+        <span className="mode-number">1</span>
+        <span><b>ไม่มีเครื่อง</b><small>สภาพอากาศพื้นฐาน</small></span>
+      </button>
+      <button className={machineEnabled?'active':''} onClick={()=>send({machineEnabled:true})}>
+        <span className="mode-number">2</span>
+        <span><b>มีเครื่อง AeroPulse</b><small>เปิดการทำงานของเครื่อง</small></span>
+      </button>
+    </nav>
+
+    {panelOpen ? <aside className="floating-controls thai-controls" style={{transform:`translate(${panelPos.x}px, ${panelPos.y}px)`}}>
+      <div className="float-head" onPointerDown={e=>{
+        if(e.target.closest('button'))return;
+        drag.current={startX:e.clientX,startY:e.clientY,x:panelPos.x,y:panelPos.y};
+      }} title="ลากเพื่อย้ายแผงควบคุม">
+        <div className="float-title">
+          <div className="float-icon"><SlidersHorizontal size={15}/></div>
+          <div><b>ตั้งค่าสภาพแวดล้อม</b><small>ลากแถบนี้เพื่อย้ายตำแหน่ง</small></div>
+        </div>
+        <div className="float-actions">
+          <button title="ซ่อนแผงควบคุม" aria-label="ซ่อนแผงควบคุม" onClick={()=>setPanelOpen(false)}><X size={16}/></button>
+        </div>
+      </div>
+
+      <div className="float-body">
+        <section className="float-section controls-section">
+          <div className="section-label">ปรับสภาพแวดล้อม</div>
+          <label className="range-label"><span>PM2.5 ภายนอก</span><b>{Math.round(s.pmOutdoor)} µg/m³</b></label>
+          <input aria-label="PM2.5 ภายนอก" type="range" min="0" max="250" step="1" value={s.pmOutdoor} onChange={e=>send({pmOutdoor:Number(e.target.value)})}/>
+          <label className="range-label"><span>จำนวนนักเรียน</span><b>{s.students} คน</b></label>
+          <input aria-label="จำนวนนักเรียน" type="range" min="0" max="30" step="1" value={s.students} onChange={e=>send({students:Number(e.target.value)})}/>
+          <div className="range-ends"><span>0 คน</span><span>30 คน</span></div>
+        </section>
+
+        <section className="float-section">
+          <div className="section-label">คุณภาพอากาศภายในห้อง</div>
+          <div className="thai-readings">
+            <div className="thai-reading pm-reading">
+              <small>PM2.5 ภายในห้อง</small>
+              <strong>{pmValue.toFixed(1)} <em>µg/m³</em></strong>
+              <span>{pmStatus}</span>
+            </div>
+            <div className="thai-reading">
+              <small>คาร์บอนไดออกไซด์ (CO₂)</small>
+              <strong>{co2Value.toLocaleString('th-TH')} <em>ppm</em></strong>
+              <span>เปลี่ยนแปลงตามจำนวนนักเรียนและการระบายอากาศ</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="machine-state">
+          <div className="machine-state-icon"><Wind size={17}/></div>
+          <div><b>{machineEnabled?'เปิดเครื่อง AeroPulse':'ยังไม่เปิดเครื่อง AeroPulse'}</b><small>{machineEnabled?'กำลังจำลองการกรองฝุ่น PM2.5':'แสดงสภาพอากาศเมื่อไม่มีเครื่อง'}</small></div>
+          <span className={machineEnabled?'state-dot on':'state-dot'}></span>
+        </section>
+
+        <div className="float-foot">ข้อมูลจำลอง · ไม่ใช่ค่าจากเซนเซอร์จริง</div>
+      </div>
+    </aside> : <button className="reopen-controls thai-reopen" onClick={()=>setPanelOpen(true)}>
+      <SlidersHorizontal size={15}/> แสดงแผงควบคุม
+    </button>}
+
+    <div className="scene-credit">แบบจำลองห้องเรียน 3 มิติ · ค่าที่แสดงเป็นข้อมูลจำลอง</div>
   </main>;
 }
 
